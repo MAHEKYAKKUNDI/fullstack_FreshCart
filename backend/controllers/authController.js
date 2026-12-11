@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { createHash, randomBytes } from "node:crypto";
 import User from "../models/User.js";
-import { getFirebaseAdminAuth } from "../config/firebaseAdmin.js";
+import { verifyFirebaseIdToken } from "../services/firebaseToken.js";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -55,10 +55,10 @@ export async function googleLogin(req, res) {
   if (!idToken) return res.status(400).json({ message: "A Firebase sign-in token is required." });
 
   try {
-    const firebaseAuth = await getFirebaseAdminAuth();
-    if (!firebaseAuth) return res.status(503).json({ message: "Google sign-in is not configured on the server." });
+    const projectId = process.env.FIREBASE_PROJECT_ID;
+    if (!projectId) return res.status(503).json({ message: "Google sign-in is not configured on the server." });
 
-    const identity = await firebaseAuth.verifyIdToken(idToken);
+    const identity = await verifyFirebaseIdToken(idToken, projectId);
     const email = typeof identity.email === "string" ? identity.email.trim().toLowerCase() : "";
     const name = typeof identity.name === "string" ? identity.name.trim().slice(0, 80) : "";
     if (!identity.uid || !emailPattern.test(email) || identity.email_verified !== true) {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowRight, ChevronRight, CircleUserRound, Heart, LogOut, Package, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useStore } from "../StoreContext.jsx";
 import { api } from "../services/api.js";
@@ -9,9 +9,21 @@ const belongsToUser = (order, user) => order.userId
   ? String(order.userId) === String(user.id)
   : order.email === user.email;
 
+function finishAuthRedirect({ account, requestState, products, addToCart, navigate, fallback }) {
+  const cartAction = requestState?.cartAction;
+  if (cartAction) {
+    const product = products.find((item) => String(item.id) === String(cartAction.productId));
+    if (product) addToCart(product, Math.max(1, Number(cartAction.quantity) || 1));
+    navigate(requestState.from || "/", { replace: true });
+    return;
+  }
+  navigate(fallback(account));
+}
+
 export function LoginPage() {
-  const { login, googleLogin, backendStatus } = useStore();
+  const { login, googleLogin, addToCart, products, backendStatus } = useStore();
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
@@ -22,7 +34,7 @@ export function LoginPage() {
     try {
       const idToken = await getGoogleFirebaseIdToken();
       const user = await googleLogin(idToken, remember);
-      navigate(user.role === "admin" ? "/admin" : user.role === "delivery" ? "/delivery" : "/");
+      finishAuthRedirect({ account: user, requestState: location.state, products, addToCart, navigate, fallback: (account) => account.role === "admin" ? "/admin" : account.role === "delivery" ? "/delivery" : "/" });
     } catch (signInError) {
       setError(signInError.message === "Failed to fetch" ? "Can't reach FreshCart. Make sure the backend and MongoDB are running." : signInError.message);
     } finally { setIsSubmitting(false); }
@@ -33,17 +45,18 @@ export function LoginPage() {
     setIsSubmitting(true);
     try {
       const user = await login(email.trim(), password, remember);
-      navigate(user.role === "admin" ? "/admin" : user.role === "delivery" ? "/delivery" : "/");
+      finishAuthRedirect({ account: user, requestState: location.state, products, addToCart, navigate, fallback: (account) => account.role === "admin" ? "/admin" : account.role === "delivery" ? "/delivery" : "/" });
     } catch (submitError) {
       setError(submitError.message === "Failed to fetch" ? "Can't reach FreshCart. Make sure the backend and MongoDB are running." : submitError.message);
     } finally { setIsSubmitting(false); }
   };
-  return <main className="auth-page"><section className="auth-story"><Link to="/" className="freshcart-logo"><span className="logo-mark"><span></span><span></span><span></span></span><span className="logo-word">Fresh<span>Cart</span><small>GROCERIES IN A JIFFY</small></span></Link><div><span className="section-eyebrow">WELCOME TO THE NEIGHBORHOOD</span><h1>Good groceries.<br />Good days.</h1><p>Sign in to find your favorites, check on an order and make everyday a little easier.</p><img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=900&auto=format&fit=crop&q=88" alt="Fresh groceries ready for delivery" /></div><small>FRESH PICKS, DELIVERED WITH CARE</small></section><section className="auth-form-wrap"><form className="auth-card" onSubmit={submit}><span className="section-eyebrow">YOUR FRESHCART ACCOUNT</span><h1>Welcome back</h1><p>Sign in to get back to the good stuff.</p><label>Email address<input value={email} type="email" onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder="you@example.com" required /></label><label>Password<input value={password} type="password" onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" placeholder="Enter password" required minLength={8} /></label><div className="auth-options"><label className="remember-row"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /> Remember me</label><Link to="/forgot-password">Forgot password?</Link></div>{error && <p className="form-error" role="alert">{error}</p>}<button className="button button-dark auth-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? "Signing you in…" : "Continue to FreshCart"} <ArrowRight size={16} /></button><div className="auth-divider"><span>or</span></div><GoogleSignInButton onClick={signInWithGoogle} disabled={isSubmitting} /><div className="auth-note"><ShieldCheck size={15} /> {backendStatus === "connected" ? "Your sign-in is protected with a secure account." : "Sign-in needs the API and MongoDB. Product browsing remains available while they reconnect."}</div><p className="auth-switch">New to FreshCart? <Link to="/register">Create an account</Link></p><Link to="/" className="auth-back">← Back to shopping</Link></form></section></main>;
+  return <main className="auth-page"><section className="auth-story"><Link to="/" className="freshcart-logo"><span className="logo-mark"><span></span><span></span><span></span></span><span className="logo-word">Fresh<span>Cart</span><small>GROCERIES IN A JIFFY</small></span></Link><div><span className="section-eyebrow">WELCOME TO THE NEIGHBORHOOD</span><h1>Good groceries.<br />Good days.</h1><p>Sign in to find your favorites, check on an order and make everyday a little easier.</p><img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=900&auto=format&fit=crop&q=88" alt="Fresh groceries ready for delivery" /></div><small>FRESH PICKS, DELIVERED WITH CARE</small></section><section className="auth-form-wrap"><form className="auth-card" onSubmit={submit}><span className="section-eyebrow">YOUR FRESHCART ACCOUNT</span><h1>Welcome back</h1><p>Sign in to get back to the good stuff.</p><label>Email address<input value={email} type="email" onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder="you@example.com" required /></label><label>Password<input value={password} type="password" onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" placeholder="Enter password" required minLength={8} /></label><div className="auth-options"><label className="remember-row"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /> Remember me</label><Link to="/forgot-password">Forgot password?</Link></div>{error && <p className="form-error" role="alert">{error}</p>}<button className="button button-dark auth-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? "Signing you in…" : "Continue to FreshCart"} <ArrowRight size={16} /></button><div className="auth-divider"><span>or</span></div><GoogleSignInButton onClick={signInWithGoogle} disabled={isSubmitting} /><div className="auth-note"><ShieldCheck size={15} /> {backendStatus === "connected" ? "Your sign-in is protected with a secure account." : "Sign-in needs the API and MongoDB. Product browsing remains available while they reconnect."}</div><p className="auth-switch">New to FreshCart? <Link to="/register" state={location.state}>Create an account</Link></p><Link to="/" className="auth-back">← Back to shopping</Link></form></section></main>;
 }
 
 export function RegisterPage() {
-  const { register, googleLogin, backendStatus } = useStore();
+  const { register, googleLogin, addToCart, products, backendStatus } = useStore();
   const navigate = useNavigate();
+  const location = useLocation();
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -51,8 +64,8 @@ export function RegisterPage() {
     setError(""); setIsSubmitting(true);
     try {
       const idToken = await getGoogleFirebaseIdToken();
-      await googleLogin(idToken, true);
-      navigate("/account");
+      const user = await googleLogin(idToken, true);
+      finishAuthRedirect({ account: user, requestState: location.state, products, addToCart, navigate, fallback: () => "/account" });
     } catch (signInError) {
       setError(signInError.message === "Failed to fetch" ? "Can't reach FreshCart. Make sure the backend and MongoDB are running." : signInError.message);
     } finally { setIsSubmitting(false); }
@@ -61,11 +74,14 @@ export function RegisterPage() {
   const submit = async (event) => {
     event.preventDefault();
     setError(""); setIsSubmitting(true);
-    try { await register(form); navigate("/account"); }
+    try {
+      const user = await register(form);
+      finishAuthRedirect({ account: user, requestState: location.state, products, addToCart, navigate, fallback: () => "/account" });
+    }
     catch (submitError) { setError(submitError.message === "Failed to fetch" ? "Can't reach FreshCart. Make sure the backend and MongoDB are running." : submitError.message); }
     finally { setIsSubmitting(false); }
   };
-  return <main className="auth-page"><section className="auth-story"><Link to="/" className="freshcart-logo"><span className="logo-mark"><span></span><span></span><span></span></span><span className="logo-word">Fresh<span>Cart</span><small>GROCERIES IN A JIFFY</small></span></Link><div><span className="section-eyebrow">A LITTLE MORE CONVENIENT</span><h1>Your grocery<br />list called.</h1><p>Make a FreshCart account and keep your everyday favorites close.</p><img src="https://images.unsplash.com/photo-1540420773420-3366772f4999?w=900&auto=format&fit=crop&q=88" alt="Fresh greens" /></div><small>MORE TIME FOR THE GOOD THINGS</small></section><section className="auth-form-wrap"><form className="auth-card" onSubmit={submit}><span className="section-eyebrow">JOIN THE NEIGHBORHOOD</span><h1>Create account</h1><p>It only takes a minute.</p><label>Full name<input name="name" value={form.name} onChange={change} autoComplete="name" required /></label><label>Email address<input name="email" type="email" value={form.email} onChange={change} autoComplete="email" required /></label><label>Create password<input name="password" type="password" value={form.password} onChange={change} autoComplete="new-password" minLength={8} required /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="button button-dark auth-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? "Creating your account…" : "Create my account"} <ArrowRight size={16} /></button><div className="auth-divider"><span>or</span></div><GoogleSignInButton onClick={signInWithGoogle} disabled={isSubmitting} /><div className="auth-note"><ShieldCheck size={15} /> {backendStatus === "connected" ? "Your password is encrypted before it is stored." : "Account creation needs the API and MongoDB."}</div><p className="auth-switch">Already have an account? <Link to="/login">Sign in</Link></p><Link to="/" className="auth-back">← Back to shopping</Link></form></section></main>;
+  return <main className="auth-page"><section className="auth-story"><Link to="/" className="freshcart-logo"><span className="logo-mark"><span></span><span></span><span></span></span><span className="logo-word">Fresh<span>Cart</span><small>GROCERIES IN A JIFFY</small></span></Link><div><span className="section-eyebrow">A LITTLE MORE CONVENIENT</span><h1>Your grocery<br />list called.</h1><p>Make a FreshCart account and keep your everyday favorites close.</p><img src="https://images.unsplash.com/photo-1540420773420-3366772f4999?w=900&auto=format&fit=crop&q=88" alt="Fresh greens" /></div><small>MORE TIME FOR THE GOOD THINGS</small></section><section className="auth-form-wrap"><form className="auth-card" onSubmit={submit}><span className="section-eyebrow">JOIN THE NEIGHBORHOOD</span><h1>Create account</h1><p>It only takes a minute.</p><label>Full name<input name="name" value={form.name} onChange={change} autoComplete="name" required /></label><label>Email address<input name="email" type="email" value={form.email} onChange={change} autoComplete="email" required /></label><label>Create password<input name="password" type="password" value={form.password} onChange={change} autoComplete="new-password" minLength={8} required /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="button button-dark auth-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? "Creating your account…" : "Create my account"} <ArrowRight size={16} /></button><div className="auth-divider"><span>or</span></div><GoogleSignInButton onClick={signInWithGoogle} disabled={isSubmitting} /><div className="auth-note"><ShieldCheck size={15} /> {backendStatus === "connected" ? "Your password is encrypted before it is stored." : "Account creation needs the API and MongoDB."}</div><p className="auth-switch">Already have an account? <Link to="/login" state={location.state}>Sign in</Link></p><Link to="/" className="auth-back">← Back to shopping</Link></form></section></main>;
 }
 
 function GoogleSignInButton({ onClick, disabled }) {

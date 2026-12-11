@@ -34,6 +34,7 @@ export function StoreProvider({ children }) {
   const [wishlist, setWishlist] = useState(() => read("wishlist", []));
   const [orders, setOrders] = useState(() => read("orders", []));
   const [user, setUser] = useState(null);
+  const userRef = useRef(null);
   const [authLoading, setAuthLoading] = useState(() => Boolean(localStorage.getItem("freshcart:token") || sessionStorage.getItem("freshcart:token")));
   const [location, setLocation] = useState(() => read("location", "Indiranagar, Bengaluru"));
   const [couponCode, setCouponCode] = useState(() => read("coupon", ""));
@@ -42,6 +43,7 @@ export function StoreProvider({ children }) {
   const [deliveryPartners, setDeliveryPartners] = useState([]);
   const backendStatusRef = useRef("checking");
   const cartLoading = useRef(false);
+  const cartHydratedForNextUser = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -87,12 +89,17 @@ export function StoreProvider({ children }) {
       return;
     }
     let active = true;
-    cartLoading.current = true;
-    api.getCart().then((remoteCart) => {
-      if (!active) return;
-      if (remoteCart.length) setCart(remoteCart.map((line) => ({ id: line.productId, quantity: line.quantity })));
+    if (cartHydratedForNextUser.current) {
+      cartHydratedForNextUser.current = false;
       cartLoading.current = false;
-    }).catch(() => { if (active) cartLoading.current = false; });
+    } else {
+      cartLoading.current = true;
+      api.getCart().then((remoteCart) => {
+        if (!active) return;
+        if (remoteCart.length) setCart(remoteCart.map((line) => ({ id: line.productId, quantity: line.quantity })));
+        cartLoading.current = false;
+      }).catch(() => { if (active) cartLoading.current = false; });
+    }
     api.orders().then((remoteOrders) => { if (active) setOrders(remoteOrders.map(fromApiOrder)); }).catch(() => {});
     return () => { active = false; };
   }, [user, backendStatus]);
@@ -114,8 +121,8 @@ export function StoreProvider({ children }) {
     const token = localStorage.getItem("freshcart:token") || sessionStorage.getItem("freshcart:token");
     if (!token) return;
     let active = true;
-    api.me().then(({ user: account }) => { if (active) setUser(account); })
-      .catch(() => { if (active) { saveToken(null); setUser(null); } })
+    api.me().then(({ user: account }) => { if (active) { userRef.current = account; setUser(account); } })
+      .catch(() => { if (active) { saveToken(null); userRef.current = null; setUser(null); } })
       .finally(() => { if (active) setAuthLoading(false); });
     return () => { active = false; };
   }, []);
@@ -132,17 +139,22 @@ export function StoreProvider({ children }) {
   }, [products, categories, couponRules, cart, wishlist, orders, user, location, couponCode]);
 
   const addToCart = (product, quantity = 1) => {
+    if (!userRef.current) return false;
     setCart((current) => {
       const existing = current.find((line) => line.id === product.id);
       return existing
         ? current.map((line) => line.id === product.id ? { ...line, quantity: line.quantity + quantity } : line)
         : [...current, { id: product.id, quantity }];
     });
+    return true;
   };
   const setQuantity = (productId, quantity) => {
+    const currentQuantity = cart.find((line) => line.id === productId)?.quantity || 0;
+    if (!userRef.current && quantity > currentQuantity) return false;
     setCart((current) => quantity < 1
       ? current.filter((line) => line.id !== productId)
       : current.map((line) => line.id === productId ? { ...line, quantity } : line));
+    return true;
   };
   const removeFromCart = (productId) => setCart((current) => current.filter((line) => line.id !== productId));
   const toggleWishlist = (productId) => setWishlist((current) => current.includes(productId)
@@ -161,35 +173,54 @@ export function StoreProvider({ children }) {
     : 0;
   const total = Math.max(0, subtotal + deliveryFee - discount);
 
+  const hydrateCartBeforeAuthState = async () => {
+    try {
+      const remoteCart = await api.getCart();
+      setCart(remoteCart.map((line) => ({ id: line.productId, quantity: line.quantity })));
+      cartHydratedForNextUser.current = true;
+    } catch {
+      cartHydratedForNextUser.current = false;
+    }
+  };
+
   const login = async (email, password, remember = false) => {
     const result = await api.login({ email, password });
     saveToken(result.token, remember);
+    await hydrateCartBeforeAuthState();
+    userRef.current = result.user;
     setUser(result.user);
     return result.user;
   };
   const googleLogin = async (idToken, remember = true) => {
     const result = await api.googleLogin(idToken);
     saveToken(result.token, remember);
+    await hydrateCartBeforeAuthState();
+    userRef.current = result.user;
     setUser(result.user);
     return result.user;
   };
   const register = async (details) => {
     const result = await api.register(details);
     saveToken(result.token, true);
+    await hydrateCartBeforeAuthState();
+    userRef.current = result.user;
     setUser(result.user);
     return result.user;
   };
-  const logout = () => { saveToken(null); setUser(null); };
+  const logout = () => { saveToken(null); userRef.current = null; setUser(null); };
   const updateProfile = async (changes) => {
     const result = await api.updateProfile(changes);
+    userRef.current = result.user;
     setUser(result.user);
   };
   const saveAddress = async (address) => {
     const result = await api.addAddress(address);
+    userRef.current = result.user;
     setUser(result.user);
   };
   const removeAddress = async (addressId) => {
     const result = await api.deleteAddress(addressId);
+    userRef.current = result.user;
     setUser(result.user);
   };
   const placeOrder = async ({ address, paymentMethod }) => {

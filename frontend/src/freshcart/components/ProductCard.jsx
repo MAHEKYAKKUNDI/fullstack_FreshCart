@@ -1,10 +1,12 @@
 import { Heart, Plus, Minus, Star, Clock3 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useStore } from "../StoreContext.jsx";
+import { useCartAddAction } from "../hooks/useCartAddAction.js";
 
 export function ProductCard({ product, compact = false }) {
-  const { cart, addToCart, setQuantity, wishlist, toggleWishlist } = useStore();
-  const cartLine = cart.find((line) => line.id === product.id);
+  const { cart, user, setQuantity, wishlist, toggleWishlist } = useStore();
+  const requestAddToCart = useCartAddAction();
+  const cartLine = user ? cart.find((line) => line.id === product.id) : null;
   const discount = product.oldPrice > product.price ? Math.round((1 - product.price / product.oldPrice) * 100) : 0;
 
   return (
@@ -27,9 +29,9 @@ export function ProductCard({ product, compact = false }) {
             <span className="quantity-stepper" aria-label={`${cartLine.quantity} ${product.name} in cart`}>
               <button aria-label={`Remove one ${product.name}`} onClick={() => setQuantity(product.id, cartLine.quantity - 1)}><Minus size={14} /></button>
               <b>{cartLine.quantity}</b>
-              <button aria-label={`Add one ${product.name}`} onClick={() => addToCart(product)}><Plus size={14} /></button>
+              <button aria-label={`Add one ${product.name}`} onClick={() => requestAddToCart(product)}><Plus size={14} /></button>
             </span>
-          ) : <button className="add-product-button" onClick={() => addToCart(product)}>ADD <Plus size={13} /></button>}
+          ) : <button className="add-product-button" onClick={() => requestAddToCart(product)}>ADD <Plus size={13} /></button>}
         </div>
       </div>
     </article>
