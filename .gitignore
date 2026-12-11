@@ -1,0 +1,18 @@
+# Environment files can contain credentials. Keep the example templates tracked.
+.env*
+!.env.example
+
+# Dependencies and generated output.
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Logs and local editor settings.
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.vscode/
+.idea/
+.DS_Store

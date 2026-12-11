@@ -1,0 +1,256 @@
+
+.categories-page {
+  min-height: 100vh;
+  background: #fff;
+  color: #252b25;
+  font-family: Arial, sans-serif;
+}
+
+.categories-top-strip {
+  background: #102f23;
+  color: white;
+  padding: 10px 5%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.categories-navbar {
+  min-height: 85px;
+  padding: 15px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  border-bottom: 1px solid #eee;
+}
+
+.categories-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #548454;
+  text-decoration: none;
+}
+
+.categories-brand h2 {
+  color: #252b25;
+  font-size: 21px;
+  margin: 0;
+}
+
+.categories-brand small {
+  color: #777;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.categories-navbar nav {
+  display: flex;
+  gap: 28px;
+}
+
+.categories-navbar nav a {
+  color: #333;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.categories-navbar nav a:hover,
+.categories-navbar nav .categories-active {
+  color: #43834a;
+}
+
+.categories-heading {
+  background: #f3f4ee;
+  margin: 30px 4% 40px;
+  padding: 55px 6%;
+  border-radius: 12px;
+}
+
+.categories-heading p {
+  color: #548454;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+.categories-heading h1 {
+  font-family: Georgia, serif;
+  font-size: 42px;
+  margin: 12px 0;
+}
+
+.categories-heading span {
+  color: #777;
+  font-size: 15px;
+}
+
+.categories-main {
+  padding: 0 5% 70px;
+}
+
+.categories-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.categories-title h2 {
+  font-size: 23px;
+  margin: 0 0 8px;
+}
+
+.categories-title p {
+  color: #888;
+  font-size: 14px;
+  margin: 0;
+}
+
+.categories-title > span {
+  color: #43834a;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.categories-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.categories-card {
+  display: block;
+  text-decoration: none;
+  color: #252b25;
+  border: 1px solid #eaeae5;
+  border-radius: 11px;
+  overflow: hidden;
+  background: white;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.categories-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px #00000012;
+}
+
+.categories-image {
+  height: 205px;
+  background: #f3f4ee;
+  overflow: hidden;
+}
+
+.categories-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s;
+}
+
+.categories-card:hover .categories-image img {
+  transform: scale(1.05);
+}
+
+.categories-card-info {
+  padding: 17px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.categories-card-info h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.categories-card-info p {
+  margin: 0;
+  color: #888;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.categories-arrow {
+  min-width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  background: #edf4e9;
+  color: #43834a;
+  border-radius: 50%;
+}
+
+.categories-footer {
+  background: #102f23;
+  color: white;
+  text-align: center;
+  padding: 35px 20px;
+}
+
+.categories-footer h2 {
+  margin: 0 0 10px;
+}
+
+.categories-footer p {
+  color: #d4dfd7;
+  font-size: 14px;
+}
+
+.categories-footer span {
+  display: block;
+  color: #b9c8bd;
+  font-size: 12px;
+  margin-top: 20px;
+}
+
+@media (max-width: 950px) {
+  .categories-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .categories-top-strip span {
+    display: none;
+  }
+
+  .categories-navbar {
+    flex-wrap: wrap;
+  }
+
+  .categories-navbar nav {
+    width: 100%;
+    gap: 18px;
+    overflow-x: auto;
+    padding: 10px 0;
+  }
+
+  .categories-heading h1 {
+    font-size: 31px;
+  }
+
+  .categories-title {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .categories-grid {
+    gap: 13px;
+  }
+
+  .categories-image {
+    height: 145px;
+  }
+
+  .categories-card-info {
+    padding: 12px;
+  }
+
+  .categories-card-info h3 {
+    font-size: 14px;
+  }
+}
